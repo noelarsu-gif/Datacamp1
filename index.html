@@ -11308,7 +11308,7 @@ function _infActualizarBotonGenerar(nOverride) {
    varias CDNs de respaldo, sin SRI, porque algunos proxies de operadora
    móvil mutilan los bytes y rompen la verificación de integridad). ──── */
 async function _infCascadaCDN(comprobarDisponible, urls) {
-  if (comprobarDisponible()) return;
+  try { const ok0 = comprobarDisponible(); if (ok0) { window.kmyPKLibs && kmyPKLibs(); return; } } catch(_) {}
   let ultimoError = null;
   for (const url of urls) {
     try {
@@ -11320,7 +11320,7 @@ async function _infCascadaCDN(comprobarDisponible, urls) {
         s.onerror = () => { clearTimeout(t); s.remove(); reject(new Error('Fallo ' + url)); };
         document.head.appendChild(s);
       });
-      if (comprobarDisponible()) return;
+      if (comprobarDisponible()) { window.kmyPKLibs && kmyPKLibs(); return; }
     } catch (e) {
       ultimoError = e;
       console.warn('[Informes] CDN falló, probando la siguiente:', e.message);
@@ -12112,6 +12112,90 @@ window.KMY_FREE = {
       return _cercar.apply(this, arguments);
     };
   }
+})();
+</script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   KmYa Conservación: en los datos se dice «PK» (término técnico),
+   no «Km». «KmYa» (el nombre) no cambia. Se aplica en pantalla
+   (también a lo que aparece después), en WhatsApp, portapapeles,
+   pies de foto, avisos, PDF y Excel. En la versión general no hace nada.
+═══════════════════════════════════════════════════════════ */
+(function () {
+  if (!window.KMY_CONSERVACION) { window.kmyPKt = function (t) { return t; }; return; }
+  var RE = /\bKm\b/g;
+  var pk = function (t) { return (typeof t === 'string' && t.indexOf('Km') !== -1) ? t.replace(RE, 'PK') : t; };
+  window.kmyPKt = pk;
+
+  /* Pantalla */
+  var SALTA = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, NOSCRIPT: 1 };
+  var ATRS = ['placeholder', 'title', 'aria-label'];
+  function node(n) {
+    if (n.nodeType === 3) {
+      var p = n.parentNode; if (!p || SALTA[p.nodeName]) return;
+      var v = n.nodeValue; if (v && v.indexOf('Km') !== -1) { var w = pk(v); if (w !== v) n.nodeValue = w; }
+    } else if (n.nodeType === 1) {
+      if (SALTA[n.nodeName] && n.nodeName !== 'INPUT') return;
+      for (var i = 0; i < ATRS.length; i++) { var a = n.getAttribute && n.getAttribute(ATRS[i]); if (a && a.indexOf('Km') !== -1) n.setAttribute(ATRS[i], pk(a)); }
+      if (n.nodeName === 'INPUT') return;
+      var w2 = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), c;
+      while ((c = w2.nextNode())) {
+        if (c.nodeType === 3) node(c);
+        else for (var j = 0; j < ATRS.length; j++) { var b = c.getAttribute(ATRS[j]); if (b && b.indexOf('Km') !== -1) c.setAttribute(ATRS[j], pk(b)); }
+      }
+    }
+  }
+  function inicia() {
+    node(document.body);
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        if (m.type === 'characterData') node(m.target);
+        else if (m.type === 'attributes') node(m.target);
+        else for (var k = 0; k < m.addedNodes.length; k++) node(m.addedNodes[k]);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATRS });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicia); else inicia();
+
+  /* Salidas fuera de la pantalla */
+  try {
+    if (navigator.share) { var sh = navigator.share.bind(navigator); navigator.share = function (d) { if (d) { d = Object.assign({}, d); if (d.text) d.text = pk(d.text); if (d.title) d.title = pk(d.title); } return sh(d); }; }
+  } catch (_) {}
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { var wt = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = function (t) { return wt(pk(t)); }; }
+  } catch (_) {}
+  var op = window.open; window.open = function (u) {
+    if (typeof u === 'string' && /whatsapp|wa\.me/.test(u)) u = u.replace(/([?&]text=)([^&]*)/, function (_, a, b) { try { return a + encodeURIComponent(pk(decodeURIComponent(b))); } catch (e) { return a + b; } });
+    var args = Array.prototype.slice.call(arguments); args[0] = u; return op.apply(window, args);
+  };
+  var cf = window.confirm; window.confirm = function (t) { return cf.call(window, pk(t)); };
+  var ft = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText = function (t) { var a = Array.prototype.slice.call(arguments); a[0] = pk(t); return ft.apply(this, a); };
+  var mt = CanvasRenderingContext2D.prototype.measureText;
+  CanvasRenderingContext2D.prototype.measureText = function (t) { return mt.call(this, pk(t)); };
+
+  /* PDF (jsPDF + autoTable) y Excel: se adaptan al cargarse la librería */
+  var prof = function (v) { return Array.isArray(v) ? v.map(prof) : (v && typeof v === 'object' && !(v instanceof Blob) && Object.getPrototypeOf(v) === Object.prototype) ? Object.keys(v).reduce(function (o, k) { o[k] = prof(v[k]); return o; }, {}) : pk(v); };
+  window.kmyPKLibs = function () {
+    try {
+      var J = window.jspdf && window.jspdf.jsPDF;
+      if (J && J.API && !J.API.__kmyPK) {
+        J.API.__kmyPK = true;
+        var tx = J.API.text; J.API.text = function (t) { var a = Array.prototype.slice.call(arguments); a[0] = prof(t); return tx.apply(this, a); };
+      }
+      if (J && J.API && J.API.autoTable && !J.API.autoTable.__kmyPK) {
+        var at = J.API.autoTable;
+        J.API.autoTable = function (o) { if (o && typeof o === 'object') { o = Object.assign({}, o); if (o.head) o.head = prof(o.head); if (o.body) o.body = prof(o.body); } return at.call(this, o); };
+        J.API.autoTable.__kmyPK = true;
+      }
+      if (window.XLSX && XLSX.utils && !XLSX.utils.__kmyPK) {
+        XLSX.utils.__kmyPK = true;
+        var ao = XLSX.utils.aoa_to_sheet; XLSX.utils.aoa_to_sheet = function (d, o) { return ao.call(this, prof(d), o); };
+      }
+    } catch (e) { console.warn('[KmYa] PK en informes:', e); }
+  };
 })();
 </script>
 
