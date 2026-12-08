@@ -70,8 +70,9 @@ async function validarAcceso() {
 
   const deviceId = _getOrCreateDeviceId();
 
-  /* ── CASO A: código sin guión → código BASE, mostrar aviso ── */
-  if (!codigo.includes('-')) {
+  /* ── CASO A: código BASE (sin guion, o con guion pero sin las 4 cifras del móvil
+        al final, p. ej. «LIDIA-B02» o «CARLOS2-ENC») → mostrar el código completo ── */
+  if (!/-\d{4}$/.test(codigo)) {
     const existeComoBase = Object.keys(licenciasPiloto).some(k => k.startsWith(codigo + '-'));
     if (!existeComoBase && !licenciasPiloto[codigo]) {
       _mostrarErrorAcceso(_tl('Código no reconocido. Contacta con el administrador.'));
