@@ -25,6 +25,9 @@
 
 let licenciasPiloto = {};
 
+/* Textos en el idioma de la app (KmYa); si no está disponible, en castellano */
+const _tl = (t) => { try { return window.kmyTS ? window.kmyTS(t) : t; } catch (_) { return t; } };
+
 /* Carrega el diccionari de codis des de licencias.json.
    El Service Worker el precachea, així que també funciona offline
    un cop l'app s'ha obert almenys una vegada amb connexió. */
@@ -61,7 +64,7 @@ async function validarAcceso() {
   _ocultarPaneles();
 
   if (!codigo) {
-    _mostrarErrorAcceso('Introduce un código de activación.');
+    _mostrarErrorAcceso(_tl('Introduce un código de activación.'));
     return;
   }
 
@@ -71,7 +74,7 @@ async function validarAcceso() {
   if (!codigo.includes('-')) {
     const existeComoBase = Object.keys(licenciasPiloto).some(k => k.startsWith(codigo + '-'));
     if (!existeComoBase && !licenciasPiloto[codigo]) {
-      _mostrarErrorAcceso('Código no reconocido. Contacta con el administrador.');
+      _mostrarErrorAcceso(_tl('Código no reconocido. Contacta con el administrador.'));
       input.value = '';
       return;
     }
@@ -85,21 +88,21 @@ async function validarAcceso() {
   const deviceSuffix = parts[parts.length - 1];
 
   if (deviceSuffix !== deviceId) {
-    _mostrarErrorAcceso('❌ Este código de acceso ya está vinculado a otro dispositivo móvil.');
+    _mostrarErrorAcceso(_tl('❌ Este código de acceso ya está vinculado a otro dispositivo móvil.'));
     input.value = '';
     return;
   }
 
   const caducidad = licenciasPiloto[codigo];
   if (!caducidad) {
-    _mostrarErrorAcceso('Código no autorizado. Contacta con el administrador para activarlo.');
+    _mostrarErrorAcceso(_tl('Código no autorizado. Contacta con el administrador para activarlo.'));
     input.value = '';
     return;
   }
 
   const hoy = new Date().toISOString().slice(0, 10);
   if (hoy > caducidad) {
-    _mostrarErrorAcceso(`Código caducado el ${caducidad}. Solicita renovación al administrador.`);
+    _mostrarErrorAcceso(`${_tl('Código caducado. Solicita la renovación al administrador.')} (${caducidad.split('-').reverse().join('-')})`);
     input.value = '';
     return;
   }
@@ -135,11 +138,11 @@ function _copiarCodigoWarn() {
   if (!_codigoWarnActual) return;
   navigator.clipboard.writeText(_codigoWarnActual).then(() => {
     const btn = document.getElementById('btnCopiarCodigo');
-    btn.textContent = '✅ COPIADO';
+    btn.textContent = _tl('✅ Copiado');
     btn.style.color = '#22D97A';
     btn.style.borderColor = 'rgba(34,217,122,.5)';
     setTimeout(() => {
-      btn.textContent = '📋 COPIAR';
+      btn.textContent = _tl('📋 Copiar');
       btn.style.color = '#C4C9D4';
       btn.style.borderColor = 'rgba(255,255,255,.2)';
     }, 2000);
@@ -158,7 +161,7 @@ function _copiarCodigoWarn() {
 function _compartirWhatsApp() {
   if (!_codigoWarnActual) return;
   const msg = encodeURIComponent(
-    'Hola Noel, mi código de activación para PK-GEOLOC es: ' + _codigoWarnActual
+    'Hola Noel, mi código de activación para KmYa Conservación (PK-GEOLOC) es: ' + _codigoWarnActual
   );
   window.open('https://wa.me/?text=' + msg, '_blank');
 }
@@ -171,7 +174,7 @@ function _mostrarApp() {
 /* ── Forçar actualització de l'app (buida caché SW + reload) ── */
 async function _forzarActualizacion() {
   const btn = document.getElementById('btnForceUpdate');
-  btn.textContent = '⏳ Actualizando...';
+  btn.textContent = _tl('⏳ Actualizando...');
   btn.style.pointerEvents = 'none';
   btn.style.color = '#F5A623';
   btn.style.borderColor = 'rgba(245,166,35,.4)';
@@ -196,13 +199,13 @@ async function _forzarActualizacion() {
     }
 
     /* 3. Recarga forzada desde red */
-    btn.textContent = '✅ Recargando...';
+    btn.textContent = _tl('✅ Recargando...');
     btn.style.color = '#22D97A';
     await new Promise(r => setTimeout(r, 600));
     location.reload(true);
 
   } catch (e) {
-    btn.textContent = '🔄 ACTUALIZAR APP';
+    btn.textContent = _tl('🔄 Actualizar app');
     btn.style.pointerEvents = 'auto';
     btn.style.color = '#FF5A6E';
     btn.style.borderColor = 'rgba(255,90,110,.4)';
