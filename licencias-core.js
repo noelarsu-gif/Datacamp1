@@ -216,26 +216,62 @@ async function _forzarActualizacion() {
   }
 }
 
+/* ¿Este móvil ya tenía datos de la app (fotos, incidencias o marcas del odómetro)?
+   Solo así se recupera la sesión sola: un móvil nuevo siempre pide el código. */
+async function _teniaDatosApp() {
+  try { if (localStorage.getItem('pkgeoloc_odo_marks_v1')) return true; } catch (_) {}
+  try {
+    const db = await new Promise((ok, ko) => { const r = indexedDB.open('pkgeoloc_v2'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); r.onupgradeneeded = () => {}; });
+    const compta = (st) => new Promise(ok => { try { if (!db.objectStoreNames.contains(st)) return ok(0); const q = db.transaction(st).objectStore(st).count(); q.onsuccess = () => ok(q.result); q.onerror = () => ok(0); } catch (_) { ok(0); } });
+    const n = (await compta('fotos')) + (await compta('incidencies'));
+    db.close();
+    return n > 0;
+  } catch (_) { return false; }
+}
+
 /* ── Comprovació automàtica en carregar (si ja hi ha sessió guardada) ── */
 (async function comprobarSesionGuardada() {
   try {
     await _licenciasCargadasPromise;
-    const session = JSON.parse(localStorage.getItem(LS_SESSION) || 'null');
-    if (!session?.codigo || !session?.caducidad || !session?.deviceId) return;
-
+    let session = JSON.parse(localStorage.getItem(LS_SESSION) || 'null');
     const hoy = new Date().toISOString().slice(0, 10);
 
-    /* Caducada? */
-    if (hoy > session.caducidad) {
-      localStorage.removeItem(LS_SESSION);
-      return;
+    /* Recuperación: si este móvil ya usaba la app (tiene su ID y datos de la app)
+       pero ha perdido la sesión, y en licencias.json hay un código vigente para
+       ESTE móvil (…-XXXX), se vuelve a entrar solo, sin pedir el código. */
+    if (!session?.codigo) {
+      const devId = localStorage.getItem(LS_DEVICE);
+      const usaba = await _teniaDatosApp();
+      if (devId && /^\d{4}$/.test(devId) && usaba && licenciasPiloto) {
+        const candidats = Object.entries(licenciasPiloto)
+          .filter(([k, v]) => k.endsWith('-' + devId) && typeof v === 'string' && v >= hoy)
+          .sort((a, b) => (a[1] < b[1] ? 1 : -1));
+        if (candidats.length) {
+          session = { codigo: candidats[0][0], caducidad: candidats[0][1], deviceId: devId, validadoEl: hoy, recuperada: true };
+          try { localStorage.setItem(LS_SESSION, JSON.stringify(session)); } catch (_) {}
+        }
+      }
     }
+    if (!session?.codigo || !session?.caducidad || !session?.deviceId) return;
 
-    /* El codi segueix al diccionari i vigent? */
-    const caducidadActual = licenciasPiloto[session.codigo];
-    if (!caducidadActual || hoy > caducidadActual) {
-      localStorage.removeItem(LS_SESSION);
-      return;
+    /* Caducidad: manda la fecha ACTUAL de licencias.json (así las renovaciones
+       sirven sin volver a escribir el código). Si la lista no se ha podido
+       cargar (sin cobertura, fallo de red), NO se cierra la sesión: se usa la
+       fecha guardada. Antes se miraba solo la fecha guardada al entrar y,
+       si la lista fallaba, se borraba la sesión. */
+    const listaCargada = licenciasPiloto && Object.keys(licenciasPiloto).length > 0;
+    if (listaCargada) {
+      const caducidadActual = licenciasPiloto[session.codigo];
+      if (!caducidadActual || hoy > caducidadActual) {
+        localStorage.removeItem(LS_SESSION);
+        return;
+      }
+      if (caducidadActual !== session.caducidad) {
+        session.caducidad = caducidadActual;
+        try { localStorage.setItem(LS_SESSION, JSON.stringify(session)); } catch (_) {}
+      }
+    } else if (hoy > session.caducidad) {
+      return;   /* sin lista y con fecha guardada pasada: se pide el código, pero sin borrar la sesión */
     }
 
     /* El deviceId d'aquesta sessió coincideix amb el del dispositiu actual? */
@@ -247,7 +283,7 @@ async function _forzarActualizacion() {
 
     /* Tot OK → obre l'app directament */
     _mostrarApp();
-  } catch (_) {
-    localStorage.removeItem(LS_SESSION);
+  } catch (e) {
+    console.error('[Acceso] comprobación de sesión:', e);
   }
 })();

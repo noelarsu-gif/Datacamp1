@@ -1,7 +1,7 @@
 /* KmYa Conservación (antes PK-GEOLOC) · Service Worker
    SUBE LA VERSIÓN en cada publicación: kmya-cons-v1 → kmya-cons-v2...
    (y cambia también «cache» en perfil.js) */
-const CACHE = 'kmya-cons-v1';
+const CACHE = 'kmya-cons-v2';
 
 const CORE = [
   './', './index.html', './manifest.json', './perfil.js',

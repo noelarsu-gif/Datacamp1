@@ -7,6 +7,6 @@ window.KMY_PERFIL = {
   tipo: 'conservacion',
   prefijo: 'pkgeoloc',
   idb: 'pkgeoloc_v2',
-  cache: 'kmya-cons-v1',
-  version: '1'
+  cache: 'kmya-cons-v2',
+  version: '2'
 };
